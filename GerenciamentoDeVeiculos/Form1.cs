@@ -30,8 +30,8 @@ namespace GerenciamentoDeVeiculos
                regiaoAtual = comboBox1.Text.ToLower();
 
             comboBoxOpcoesFiltro.Items.Add("Calcular imposto");
-          
             comboBoxOpcoesFiltro.Items.Add("Valor médio");
+            comboBoxOpcoesFiltro.Items.Add("Consultar emplacamento");
             comboBoxOpcoesFiltro.SelectedIndex = 0;
 
             //poderia ser uma lista?  Sim , mas é oq temos #fé
@@ -216,6 +216,63 @@ namespace GerenciamentoDeVeiculos
 
             var veiculosFiltrados = veiculos.Where(i => estados.Contains(i.Uf)).ToList();
             dgv_Exibir.DataSource = veiculosFiltrados;
+        }
+
+
+        public void ConsultarEmplacamento(string regiao)
+        {
+            var inicialPlaca = new Dictionary<string, string[]>
+    {
+        { "sul", new[] { "G", "H", "I", "J", "K" } },
+        { "sudeste", new[] { "A", "B", "C", "D", "E", "F" } },
+        { "centro-oeste", new[] { "L", "M", "N", "O" } },
+        { "norte", new[] { "P", "Q", "R", "S", "T" } },
+        { "nordeste", new[] { "U", "V", "W", "X", "Y", "Z" } }
+    };
+
+            var resultado = veiculos.Select(v =>
+            {
+                string regiaoVeiculo = ObterRegiaoPorUf(v.Uf).ToLower();
+
+                bool regular = false;
+
+                if (inicialPlaca.ContainsKey(regiaoVeiculo) &&
+                    !string.IsNullOrWhiteSpace(v.Placa))
+                {
+                    string primeiraLetra = v.Placa.Substring(0, 1).ToUpper();
+
+                    regular = inicialPlaca[regiaoVeiculo]
+                        .Contains(primeiraLetra);
+                }
+
+                return new
+                {
+                    Proprietario = v.Proprietario,
+                    Estado = v.Uf,
+                    Regiao = regiaoVeiculo,
+                    Placa = v.Placa,
+                    AnoFabricacao = v.Ano,
+                    Valor = v.Valor,
+                    Situacao = regular ? "Regular" : "Irregular"
+                };
+
+            }).ToList();
+
+            dgv_Exibir.DataSource = null;
+            dgv_Exibir.AutoGenerateColumns = true;
+            dgv_Exibir.DataSource = resultado;
+
+            dgv_Exibir.Refresh();
+
+            int quantidadeRegular = resultado.Count(v => v.Situacao == "Regular");
+            int quantidadeIrregular = resultado.Count(v => v.Situacao == "Irregular");
+
+            MessageBox.Show(
+                "Consulta de emplacamento concluída!\n\n" +
+                "Veículos regulares: " + quantidadeRegular + "\n" +
+                "Veículos irregulares: " + quantidadeIrregular + "\n" +
+                "Total de veículos: " + resultado.Count
+            );
         }
         public void FiltrarPorValorMedio(string regiao)
         {
@@ -406,12 +463,47 @@ namespace GerenciamentoDeVeiculos
                 case "Por Regiões":
                     FiltrarRegiao(regiao);
                     break;
+                case "Consultar emplacamento":
+                    ConsultarEmplacamento(regiao);
+                    break;
             }
 
         }
 
         private void btn_FiltrarRegiao(object sender, EventArgs e)
         {
+
+        }
+
+        private void button1_Click(object sender, EventArgs e)
+        {
+
+        }
+
+        private void CalcularAmplitude(object sender, EventArgs e)
+        {
+            var mBarato = veiculos.Min(c => c.Valor);
+            var mCaro = veiculos.Max(c => c.Valor);
+
+            var listMaisBarato = veiculos.Find(v => v.Valor == mBarato);
+            Console.WriteLine(listMaisBarato.Ano);
+            Console.WriteLine(listMaisBarato.Valor);
+            Console.WriteLine(listMaisBarato.Placa);
+
+            var listMaisCaro = veiculos.Find(v => v.Valor == mCaro);
+
+            var slaMan = new List<Veiculo>();
+            slaMan.Add(new Veiculo { Proprietario = "Amplitude", Uf = "diferença", Placa = "de", Ano = 0, Valor = mCaro - mBarato });
+
+            var listFinal = new List<Veiculo>();
+            listFinal.Add(listMaisBarato);
+            listFinal.Add(listMaisCaro);
+            listFinal.Add(slaMan[0]);
+
+            dgv_Exibir.DataSource =  listFinal ;
+
+
+
 
         }
     }
